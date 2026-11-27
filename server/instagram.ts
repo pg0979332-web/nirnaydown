@@ -908,7 +908,7 @@ export async function resolveInstagramMedia(rawInput: string): Promise<ResolveRe
     );
   }
 
-  const safeAuthor = sanitizeFilenamePart(data.author || 'nirnaydown');
+  const safeAuthor = sanitizeFilenamePart(data.author || 'bytedown');
   const safeCode = sanitizeFilenamePart(shortcode);
   const resolvedItems: ResolvedMediaItem[] = [];
 
@@ -933,7 +933,7 @@ export async function resolveInstagramMedia(rawInput: string): Promise<ResolveRe
 
     const ext = candidate.isVideo ? 'mp4' : 'jpg';
     const suffix = data.items.length > 1 ? `_${i + 1}` : '';
-    const filename = `NirnayDown_${safeAuthor}_${safeCode}${suffix}.${ext}`;
+    const filename = `ByteDown_${safeAuthor}_${safeCode}${suffix}.${ext}`;
 
     const id = registerMedia({
       mediaUrl: validatedMediaUrl,

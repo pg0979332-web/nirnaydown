@@ -1,12 +1,12 @@
-# NirnayDown
+# ByteDown
 
 Instagram Reel, Photo, and Carousel downloader built with React, Vite, Express, and Capacitor.
 
 ## 1. Zero-Server Android App (APK)
 
-When packaged as an Android app, NirnayDown runs **100% directly on the phone** (no external backend server required):
+When packaged as an Android app, ByteDown runs **100% directly on the phone** (no external backend server required):
 - Extracts public Instagram reels, photos, and carousels on-device via `CapacitorHttp`.
-- Saves videos and photos directly into **`Downloads/NirnayDown/`** via Android `MediaStore.Downloads`.
+- Saves videos and photos directly into **`Downloads/ByteDown/`** via Android `MediaStore.Downloads`.
 - Appears in **Instagram's Share Menu** (`ACTION_SEND`) and auto-starts downloads as soon as you share a reel or post.
 
 ### Build the Android APK (requires Node.js 20+ and Android SDK / Android Studio)

@@ -1,6 +1,6 @@
 function sanitizeFileName(name: string): string {
   const cleaned = name.replace(/[^a-zA-Z0-9._-]/g, '_').replace(/^\.+/, '');
-  return cleaned.slice(0, 120) || 'NirnayDown_media';
+  return cleaned.slice(0, 120) || 'ByteDown_media';
 }
 
 export function triggerBrowserDownload(href: string, filename: string): void {

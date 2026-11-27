@@ -20,8 +20,8 @@ export function HomePage({ onNavigate }: HomePageProps) {
     const markInstalled = (on: boolean) => {
       document.documentElement.classList.toggle('inst', on);
       try {
-        if (on) localStorage.setItem('nd_inst', '1');
-        else localStorage.removeItem('nd_inst');
+        if (on) localStorage.setItem('bd_inst', '1');
+        else localStorage.removeItem('bd_inst');
       } catch {
         // Ignore storage errors
       }
@@ -101,11 +101,11 @@ export function HomePage({ onNavigate }: HomePageProps) {
     <div className="wrap">
       <BrandHeader isHome onNavigateHome={() => onNavigate('/')} />
 
-      <section className="hero">
+      <section className="hero glass-card">
         <div>
           <h1>Share a reel or post, it downloads automatically.</h1>
           <p>
-            Tap Share on a reel or post in Instagram and choose NirnayDown. It saves straight to
+            Tap Share on a reel or post in Instagram and choose ByteDown. It saves straight to
             your phone.
           </p>
         </div>
@@ -134,7 +134,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
         </button>
       </form>
 
-      <section className="install">
+      <section className="install glass-card">
         <div className="how">
           <h2>Add to the share menu</h2>
           <p className="lead">Install it once, then share straight from any reel.</p>
@@ -145,7 +145,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
             type="button"
             onClick={handleInstall}
           >
-            Install NirnayDown
+            Install ByteDown
           </button>
           <ol className="track">
             <li>
@@ -157,7 +157,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
               <span>Tap the Share button.</span>
             </li>
             <li>
-              <b>Choose NirnayDown</b>
+              <b>Choose ByteDown</b>
               <span>The download starts, then you go back to Instagram.</span>
             </li>
           </ol>
@@ -177,7 +177,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
           </svg>
           <div>
             <strong>Already installed</strong>
-            <span>Share any reel from Instagram to NirnayDown.</span>
+            <span>Share any reel from Instagram to ByteDown.</span>
           </div>
         </div>
       </section>
@@ -185,7 +185,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
       <section className="faq">
         <h2>Quick answers</h2>
         <details>
-          <summary>Is NirnayDown really free?</summary>
+          <summary>Is ByteDown really free?</summary>
           <p>Yes. Share a reel and it downloads. No sign-up and no payment.</p>
         </details>
         <details>
@@ -217,11 +217,11 @@ export function HomePage({ onNavigate }: HomePageProps) {
         </details>
       </section>
 
-      <footer className="foot">
+      <footer className="foot glass-card">
         <Wordmark still />
         <a
           className="support"
-          href="https://t.me/NirnayIG"
+          href="https://t.me/ByteDown"
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -250,12 +250,12 @@ export function HomePage({ onNavigate }: HomePageProps) {
           <a href="/terms" onClick={handleLinkClick('/terms')}>
             Terms
           </a>
-          <a href="https://t.me/NirnayIG" target="_blank" rel="noopener noreferrer">
+          <a href="https://t.me/ByteDown" target="_blank" rel="noopener noreferrer">
             Contact
           </a>
         </nav>
         <p>
-          Only download content that is yours or that you have permission to save. NirnayDown is
+          Only download content that is yours or that you have permission to save. ByteDown is
           not affiliated with Instagram or Meta.
         </p>
       </footer>

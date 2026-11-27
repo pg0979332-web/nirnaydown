@@ -67,7 +67,7 @@ function checkRateLimit(ip: string): boolean {
 }
 
 function sanitizeHeaderFilename(name: string): string {
-  return name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120) || 'NirnayDown_media';
+  return name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120) || 'ByteDown_media';
 }
 
 async function startServer(): Promise<void> {
@@ -274,7 +274,7 @@ async function startServer(): Promise<void> {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`NirnayDown server listening on http://0.0.0.0:${PORT}`);
+    console.log(`ByteDown server listening on http://0.0.0.0:${PORT}`);
   });
 }
 

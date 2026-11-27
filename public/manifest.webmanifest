@@ -1,17 +1,29 @@
 {
-  "name": "NirnayDown",
-  "short_name": "NirnayDown",
-  "description": "Download Instagram reels and posts. Share one to NirnayDown and it downloads automatically.",
+  "name": "ByteDown",
+  "short_name": "ByteDown",
+  "description": "Download Instagram reels and posts. Share one to ByteDown and it downloads automatically.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ECEBFF",
-  "theme_color": "#ECEBFF",
+  "background_color": "#E8ECFF",
+  "theme_color": "#E8ECFF",
   "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
     {
       "src": "/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ],
   "share_target": {

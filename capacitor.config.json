@@ -1,6 +1,6 @@
 {
-  "appId": "com.nirnaydown.app",
-  "appName": "NirnayDown",
+  "appId": "com.bytedown.app",
+  "appName": "ByteDown",
   "webDir": "dist",
   "server": {
     "androidScheme": "https"

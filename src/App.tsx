@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { HomePage } from './pages/HomePage';
 import { LegalPage } from './pages/LegalPage';
 import { SharePage } from './pages/SharePage';
-import { isNativeApp, NirnayNative } from './utils/nativeInstagram';
+import { ByteDownNative, isNativeApp } from './utils/nativeInstagram';
 
 interface RouteLocation {
   pathname: string;
@@ -70,14 +70,14 @@ export default function App() {
     let shareListener: { remove: () => Promise<void> } | null = null;
     let urlOpenListener: { remove: () => Promise<void> } | null = null;
 
-    if (Capacitor.isPluginAvailable('NirnayNative')) {
-      NirnayNative.getPendingShare()
+    if (Capacitor.isPluginAvailable('ByteDownNative')) {
+      ByteDownNative.getPendingShare()
         .then((res) => {
           if (res?.text) openSharedText(res.text);
         })
         .catch(() => {});
 
-      NirnayNative.addListener('shareReceived', (ev) => {
+      ByteDownNative.addListener('shareReceived', (ev) => {
         if (ev?.text) openSharedText(ev.text);
       })
         .then((handle) => {

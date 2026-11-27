@@ -2,12 +2,14 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { writeByteDownPng } from './generate-icons.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, '..');
 const ANDROID_DIR = path.join(ROOT, 'android');
-const JAVA_PKG_DIR = path.join(ANDROID_DIR, 'app/src/main/java/com/nirnaydown/app');
+const RES_DIR = path.join(ANDROID_DIR, 'app/src/main/res');
+const JAVA_PKG_DIR = path.join(ANDROID_DIR, 'app/src/main/java/com/bytedown/app');
 const MANIFEST_PATH = path.join(ANDROID_DIR, 'app/src/main/AndroidManifest.xml');
 
 const NPX_BIN = process.platform === 'win32' ? 'npx.cmd' : 'npx';
@@ -16,7 +18,7 @@ function runNpx(args) {
   execFileSync(NPX_BIN, args, { cwd: ROOT, stdio: 'inherit' });
 }
 
-const NIRNAY_NATIVE_PLUGIN_JAVA = `package com.nirnaydown.app;
+const BYTEDOWN_NATIVE_PLUGIN_JAVA = `package com.bytedown.app;
 
 import android.content.ContentResolver;
 import android.content.ContentValues;
@@ -43,15 +45,15 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-@CapacitorPlugin(name = "NirnayNative")
-public class NirnayNativePlugin extends Plugin {
-    private static final String APP_FOLDER = "NirnayDown";
+@CapacitorPlugin(name = "ByteDownNative")
+public class ByteDownNativePlugin extends Plugin {
+    private static final String APP_FOLDER = "ByteDown";
     private static final int MAX_REDIRECTS = 4;
     private static final long MAX_BYTES = 250L * 1024L * 1024L;
     private static final ExecutorService DOWNLOAD_EXECUTOR = Executors.newSingleThreadExecutor();
 
     private static volatile String pendingShareText = null;
-    private static volatile NirnayNativePlugin activeInstance = null;
+    private static volatile ByteDownNativePlugin activeInstance = null;
 
     @Override
     public void load() {
@@ -71,7 +73,7 @@ public class NirnayNativePlugin extends Plugin {
             return;
         }
         String trimmed = text.trim();
-        NirnayNativePlugin instance = activeInstance;
+        ByteDownNativePlugin instance = activeInstance;
         if (instance != null && instance.hasListeners("shareReceived")) {
             JSObject data = new JSObject();
             data.put("text", trimmed);
@@ -93,7 +95,7 @@ public class NirnayNativePlugin extends Plugin {
     @PluginMethod
     public void saveToDownloads(PluginCall call) {
         final String rawUrl = call.getString("url", "");
-        final String rawFilename = call.getString("filename", "NirnayDown_media.mp4");
+        final String rawFilename = call.getString("filename", "ByteDown_media.mp4");
         final String mimeType = call.getString("mimeType", "video/mp4");
 
         if (rawUrl == null || rawUrl.trim().isEmpty()) {
@@ -266,17 +268,17 @@ public class NirnayNativePlugin extends Plugin {
     }
 
     private static String sanitizeFilename(String input) {
-        if (input == null) return "NirnayDown_media.mp4";
+        if (input == null) return "ByteDown_media.mp4";
         String cleaned = input.replaceAll("[^a-zA-Z0-9._-]", "_").replaceAll("^\\\\.+", "");
         if (cleaned.length() > 120) {
             cleaned = cleaned.substring(0, 120);
         }
-        return cleaned.isEmpty() ? "NirnayDown_media.mp4" : cleaned;
+        return cleaned.isEmpty() ? "ByteDown_media.mp4" : cleaned;
     }
 }
 `;
 
-const MAIN_ACTIVITY_JAVA = `package com.nirnaydown.app;
+const MAIN_ACTIVITY_JAVA = `package com.bytedown.app;
 
 import android.content.Intent;
 import android.os.Bundle;
@@ -286,7 +288,7 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        registerPlugin(NirnayNativePlugin.class);
+        registerPlugin(ByteDownNativePlugin.class);
         super.onCreate(savedInstanceState);
         handleShareIntent(getIntent());
     }
@@ -305,13 +307,186 @@ public class MainActivity extends BridgeActivity {
         if (Intent.ACTION_SEND.equals(action) && type != null && type.startsWith("text/")) {
             String sharedText = intent.getStringExtra(Intent.EXTRA_TEXT);
             if (sharedText != null && !sharedText.trim().isEmpty()) {
-                NirnayNativePlugin.handleIncomingShare(sharedText);
+                ByteDownNativePlugin.handleIncomingShare(sharedText);
                 intent.removeExtra(Intent.EXTRA_TEXT);
             }
         }
     }
 }
 `;
+
+function writeXml(relPath, content) {
+  const fullPath = path.join(RES_DIR, relPath);
+  fs.mkdirSync(path.dirname(fullPath), { recursive: true });
+  fs.writeFileSync(fullPath, content, 'utf8');
+}
+
+function generateAndroidIconsAndSplash() {
+  // 1. Launcher PNGs across all densities so Android never reverts to Capacitor's default logo
+  const launcherSizes = {
+    'mipmap-mdpi': 48,
+    'mipmap-hdpi': 72,
+    'mipmap-xhdpi': 96,
+    'mipmap-xxhdpi': 144,
+    'mipmap-xxxhdpi': 192,
+  };
+  const adaptiveForegroundSizes = {
+    'mipmap-mdpi': 108,
+    'mipmap-hdpi': 162,
+    'mipmap-xhdpi': 216,
+    'mipmap-xxhdpi': 324,
+    'mipmap-xxxhdpi': 432,
+  };
+
+  for (const [folder, size] of Object.entries(launcherSizes)) {
+    writeByteDownPng(path.join(RES_DIR, folder, 'ic_launcher.png'), size, 'full');
+    writeByteDownPng(path.join(RES_DIR, folder, 'ic_launcher_round.png'), size, 'round');
+  }
+
+  for (const [folder, size] of Object.entries(adaptiveForegroundSizes)) {
+    writeByteDownPng(path.join(RES_DIR, folder, 'ic_launcher_foreground.png'), size, 'foreground');
+  }
+
+  // Adaptive icon background & XMLs (API 26+)
+  writeXml(
+    'values/ic_launcher_background.xml',
+    `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#3B2FE0</color>
+</resources>
+`
+  );
+
+  const adaptiveXml = `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background"/>
+    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+</adaptive-icon>
+`;
+  writeXml('mipmap-anydpi-v26/ic_launcher.xml', adaptiveXml);
+  writeXml('mipmap-anydpi-v26/ic_launcher_round.xml', adaptiveXml);
+
+  // 2. Clean, minimal splash screen (replaces stretched/cropped default Capacitor splash image)
+  writeXml(
+    'values/colors.xml',
+    `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bytedown_splash_bg">#E8ECFF</color>
+</resources>
+`
+  );
+
+  writeXml(
+    'values/strings.xml',
+    `<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ByteDown</string>
+    <string name="title_activity_main">ByteDown</string>
+    <string name="package_name">com.bytedown.app</string>
+    <string name="custom_url_scheme">com.bytedown.app</string>
+</resources>
+`
+  );
+
+  // Compact centered vector badge inside 288dp Android 12+ SplashScreen safe canvas (never stretched!)
+  writeXml(
+    'drawable/splash_mark.xml',
+    `<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <path
+        android:fillColor="#3B2FE0"
+        android:pathData="M114,96h60c10,0 18,8 18,18v60c0,10 -8,18 -18,18h-60c-10,0 -18,-8 -18,-18v-60c0,-10 8,-18 18,-18z" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M144,119v31M130,139l14,14l14,-14" />
+    <path
+        android:fillColor="#FFC845"
+        android:pathData="M126,164h36c2.2,0 4,1.8 4,4s-1.8,4 -4,4h-36c-2.2,0 -4,-1.8 -4,-4s1.8,-4 4,-4z" />
+</vector>
+`
+  );
+
+  // Clean pre-Android 12 splash background (soft glass gradient + compact centered mark, no stretched bitmap)
+  writeXml(
+    'drawable/splash.xml',
+    `<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="135"
+                android:startColor="#E9EDFF"
+                android:centerColor="#F1EBFF"
+                android:endColor="#E4F1FF"
+                android:type="linear" />
+        </shape>
+    </item>
+    <item
+        android:width="144dp"
+        android:height="144dp"
+        android:gravity="center"
+        android:drawable="@drawable/splash_mark" />
+</layer-list>
+`
+  );
+
+  // Remove any legacy Capacitor full-bleed splash.png files if present
+  for (const dir of fs.readdirSync(RES_DIR)) {
+    if (dir.startsWith('drawable')) {
+      const legacySplash = path.join(RES_DIR, dir, 'splash.png');
+      if (fs.existsSync(legacySplash)) {
+        fs.unlinkSync(legacySplash);
+      }
+    }
+  }
+
+  writeXml(
+    'values/styles.xml',
+    `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/bytedown_splash_bg</item>
+        <item name="android:navigationBarColor">@color/bytedown_splash_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:background">@null</item>
+        <item name="android:statusBarColor">@color/bytedown_splash_bg</item>
+        <item name="android:navigationBarColor">@color/bytedown_splash_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="android:background">@drawable/splash</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+    </style>
+</resources>
+`
+  );
+
+  writeXml(
+    'values-v31/styles.xml',
+    `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="android:windowSplashScreenBackground">@color/bytedown_splash_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_mark</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+    </style>
+</resources>
+`
+  );
+}
 
 function patchAndroidManifest() {
   if (!fs.existsSync(MANIFEST_PATH)) {
@@ -346,14 +521,15 @@ function main() {
 
   fs.mkdirSync(JAVA_PKG_DIR, { recursive: true });
   fs.writeFileSync(
-    path.join(JAVA_PKG_DIR, 'NirnayNativePlugin.java'),
-    NIRNAY_NATIVE_PLUGIN_JAVA,
+    path.join(JAVA_PKG_DIR, 'ByteDownNativePlugin.java'),
+    BYTEDOWN_NATIVE_PLUGIN_JAVA,
     'utf8'
   );
   fs.writeFileSync(path.join(JAVA_PKG_DIR, 'MainActivity.java'), MAIN_ACTIVITY_JAVA, 'utf8');
   patchAndroidManifest();
+  generateAndroidIconsAndSplash();
 
-  console.log('Syncing web assets & native Android Share Menu + Downloads/NirnayDown plugin...');
+  console.log('Syncing web assets, ByteDown icons, clean splash screen & Downloads/ByteDown plugin...');
   runNpx(['cap', 'sync', 'android']);
   console.log('Done! Android project is ready to build APK (run: npm run android:apk or open in Android Studio).');
 }

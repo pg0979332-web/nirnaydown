@@ -19,7 +19,7 @@ export interface NativeResolveResult {
   items: NativeMediaItem[];
 }
 
-export interface NirnayNativePluginInterface {
+export interface ByteDownNativePluginInterface {
   getPendingShare: () => Promise<{ text: string }>;
   saveToDownloads: (options: {
     url: string;
@@ -32,7 +32,7 @@ export interface NirnayNativePluginInterface {
   ) => Promise<{ remove: () => Promise<void> }>;
 }
 
-export const NirnayNative = registerPlugin<NirnayNativePluginInterface>('NirnayNative');
+export const ByteDownNative = registerPlugin<ByteDownNativePluginInterface>('ByteDownNative');
 
 const ALLOWED_IG_HOSTS = new Set([
   'instagram.com',
@@ -42,7 +42,7 @@ const ALLOWED_IG_HOSTS = new Set([
   'www.instagr.am',
 ]);
 
-const APP_FOLDER = 'NirnayDown';
+const APP_FOLDER = 'ByteDown';
 
 export function isNativeApp(): boolean {
   try {
@@ -108,7 +108,7 @@ function sanitizePart(value: string): string {
 
 function sanitizeFileName(name: string): string {
   const cleaned = name.replace(/[^a-zA-Z0-9._-]/g, '_').replace(/^\.+/, '');
-  return cleaned.slice(0, 120) || 'NirnayDown_media';
+  return cleaned.slice(0, 120) || 'ByteDown_media';
 }
 
 function extractInstagramUrl(rawInput: string): string | null {
@@ -499,7 +499,7 @@ export async function resolveInstagramNative(rawInput: string): Promise<NativeRe
     );
   }
 
-  const safeAuthor = sanitizePart(data.author || 'nirnaydown');
+  const safeAuthor = sanitizePart(data.author || 'bytedown');
   const safeCode = sanitizePart(shortcode);
   const items: NativeMediaItem[] = [];
 
@@ -520,7 +520,7 @@ export async function resolveInstagramNative(rawInput: string): Promise<NativeRe
 
     const ext = c.isVideo ? 'mp4' : 'jpg';
     const suffix = data.items.length > 1 ? `_${i + 1}` : '';
-    const filename = `NirnayDown_${safeAuthor}_${safeCode}${suffix}.${ext}`;
+    const filename = `ByteDown_${safeAuthor}_${safeCode}${suffix}.${ext}`;
 
     items.push({
       id: `${safeCode}_${i}`,
@@ -555,7 +555,7 @@ export async function resolveInstagramNative(rawInput: string): Promise<NativeRe
 
 /**
  * Downloads media directly from Instagram CDN straight into the phone's
- * `Downloads/NirnayDown/` folder with live progress and zero external server.
+ * `Downloads/ByteDown/` folder with live progress and zero external server.
  */
 export async function downloadMediaNative(
   item: NativeMediaItem,
@@ -565,18 +565,18 @@ export async function downloadMediaNative(
   const safeName = sanitizeFileName(item.filename);
   const mimeType = item.type === 'video' ? 'video/mp4' : 'image/jpeg';
 
-  // 1. Primary on Android: NirnayNative plugin using MediaStore.Downloads (`Downloads/NirnayDown/`)
+  // 1. Primary on Android: ByteDownNative plugin using MediaStore.Downloads (`Downloads/ByteDown/`)
   //    Works on Android 10-15+ with ZERO storage permission prompts and shows files in Gallery!
-  if (Capacitor.isPluginAvailable('NirnayNative')) {
+  if (Capacitor.isPluginAvailable('ByteDownNative')) {
     let listenerHandle: { remove: () => Promise<void> } | null = null;
     try {
-      listenerHandle = await NirnayNative.addListener('downloadProgress', (ev) => {
+      listenerHandle = await ByteDownNative.addListener('downloadProgress', (ev) => {
         if (typeof ev.progress === 'number' && (!ev.filename || ev.filename === safeName)) {
           onProgress(Math.max(0.05, Math.min(0.98, ev.progress)));
         }
       });
 
-      const res = await NirnayNative.saveToDownloads({
+      const res = await ByteDownNative.saveToDownloads({
         url: safeUrl,
         filename: safeName,
         mimeType,
@@ -588,7 +588,7 @@ export async function downloadMediaNative(
     }
   }
 
-  // 2. Fallback: @capacitor/filesystem direct download into Download/NirnayDown or Documents/NirnayDown
+  // 2. Fallback: @capacitor/filesystem direct download into Download/ByteDown or Documents/ByteDown
   let progressHandle: { remove: () => Promise<void> } | null = null;
   try {
     progressHandle = await Filesystem.addListener('progress', (status) => {

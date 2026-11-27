@@ -13,14 +13,14 @@ export function LegalPage({ kind, onNavigate }: LegalPageProps) {
     <div className="wrap">
       <BrandHeader isHome={false} onNavigateHome={() => onNavigate('/')} />
 
-      <article className="legal">
+      <article className="legal glass-card">
         <h1>{isPrivacy ? 'Privacy Policy' : 'Terms of Use'}</h1>
         <span className="stamp">Updated 2026</span>
 
         {isPrivacy ? (
           <>
             <p className="intro">
-              NirnayDown streams public Instagram reels and posts directly to your device without
+              ByteDown streams public Instagram reels and posts directly to your device without
               requiring an account or login.
             </p>
 
@@ -29,7 +29,7 @@ export function LegalPage({ kind, onNavigate }: LegalPageProps) {
               <ul>
                 <li>
                   <strong>No Instagram passwords or sessions.</strong> You never sign in to
-                  Instagram on NirnayDown.
+                  Instagram on ByteDown.
                 </li>
                 <li>
                   <strong>No stored media.</strong> Downloaded videos and photos pass through
@@ -51,7 +51,7 @@ export function LegalPage({ kind, onNavigate }: LegalPageProps) {
               <h2>Contact</h2>
               <p>
                 Questions about privacy? Reach out on{' '}
-                <a href="https://t.me/NirnayIG" target="_blank" rel="noopener noreferrer">
+                <a href="https://t.me/ByteDown" target="_blank" rel="noopener noreferrer">
                   Telegram
                 </a>
                 .
@@ -61,7 +61,7 @@ export function LegalPage({ kind, onNavigate }: LegalPageProps) {
         ) : (
           <>
             <p className="intro">
-              By using NirnayDown, you agree to only download public content that belongs to you or
+              By using ByteDown, you agree to only download public content that belongs to you or
               that you have permission to save.
             </p>
 
@@ -77,7 +77,7 @@ export function LegalPage({ kind, onNavigate }: LegalPageProps) {
             <section>
               <h2>No affiliation</h2>
               <p>
-                NirnayDown is an independent utility and is not affiliated with, endorsed by, or
+                ByteDown is an independent utility and is not affiliated with, endorsed by, or
                 sponsored by Instagram or Meta Platforms, Inc.
               </p>
             </section>
@@ -86,7 +86,7 @@ export function LegalPage({ kind, onNavigate }: LegalPageProps) {
 
         <div className="legal-back">
           <button type="button" className="btn primary" onClick={() => onNavigate('/')}>
-            Back to NirnayDown
+            Back to ByteDown
           </button>
         </div>
       </article>

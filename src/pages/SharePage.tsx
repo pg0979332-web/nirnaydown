@@ -213,7 +213,7 @@ export function SharePage({ search, onNavigate }: SharePageProps) {
         setSub(
           total > 1
             ? `${authorLabel ? authorLabel + ' · ' : ''}${
-                usedNative ? 'Saved to Downloads/NirnayDown.' : 'Check your downloads folder.'
+                usedNative ? 'Saved to Downloads/ByteDown.' : 'Check your downloads folder.'
               }`
             : `${authorLabel ? authorLabel + ' · ' : ''}${
                 savedLinks[0]?.savedPathLabel || items[0].filename
@@ -396,126 +396,128 @@ export function SharePage({ search, onNavigate }: SharePageProps) {
       <BrandHeader isHome={false} onNavigateHome={() => onNavigate('/')} />
 
       <main className="stage">
-        <BatteryGraphic progress={state === 'idle' ? undefined : progress} />
+        <div className="stage-glass glass-card">
+          <BatteryGraphic progress={state === 'idle' ? undefined : progress} />
 
-        <div className="pct" aria-live="polite">
-          {state === 'loading' ? `${pctValue}%` : ''}
-        </div>
+          <div className="pct" aria-live="polite">
+            {state === 'loading' ? `${pctValue}%` : ''}
+          </div>
 
-        <h1 className="sw" key={`${state}-${heading}`}>
-          {heading}
-        </h1>
-        {sub ? <p className="sub">{sub}</p> : null}
-        <p className="note">{note}</p>
+          <h1 className="sw" key={`${state}-${heading}`}>
+            {heading}
+          </h1>
+          {sub ? <p className="sub">{sub}</p> : null}
+          <p className="note">{note}</p>
 
-        {resolved && resolved.items.length > 1 ? (
-          <section className="picker" aria-label="Choose carousel items">
-            <div className="pk-top">
-              <span className="pk-count">
-                {selectedIds.length} of {resolved.items.length} selected
-              </span>
-              <button type="button" className="pk-all" onClick={handleToggleAll}>
-                {selectedIds.length === resolved.items.length ? 'Deselect all' : 'Select all'}
-              </button>
-            </div>
+          {resolved && resolved.items.length > 1 ? (
+            <section className="picker" aria-label="Choose carousel items">
+              <div className="pk-top">
+                <span className="pk-count">
+                  {selectedIds.length} of {resolved.items.length} selected
+                </span>
+                <button type="button" className="pk-all" onClick={handleToggleAll}>
+                  {selectedIds.length === resolved.items.length ? 'Deselect all' : 'Select all'}
+                </button>
+              </div>
 
-            <div className="pk-grid">
-              {resolved.items.map((item, idx) => {
-                const isSelected = selectedIds.includes(item.id);
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className="pk-item"
-                    aria-pressed={isSelected}
-                    aria-label={`${item.type === 'video' ? 'Video' : 'Photo'} ${idx + 1}`}
-                    onClick={() => toggleSelectItem(item.id)}
-                  >
-                    <img src={item.thumbUrl} alt={`Slide ${idx + 1}`} loading="lazy" />
-                    <span className="pk-tick" aria-hidden="true" />
-                    {item.type === 'video' ? (
-                      <span className="pk-vid" aria-hidden="true" />
-                    ) : null}
-                  </button>
-                );
-              })}
-            </div>
+              <div className="pk-grid">
+                {resolved.items.map((item, idx) => {
+                  const isSelected = selectedIds.includes(item.id);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className="pk-item"
+                      aria-pressed={isSelected}
+                      aria-label={`${item.type === 'video' ? 'Video' : 'Photo'} ${idx + 1}`}
+                      onClick={() => toggleSelectItem(item.id)}
+                    >
+                      <img src={item.thumbUrl} alt={`Slide ${idx + 1}`} loading="lazy" />
+                      <span className="pk-tick" aria-hidden="true" />
+                      {item.type === 'video' ? (
+                        <span className="pk-vid" aria-hidden="true" />
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
 
-            <div className="pk-bar">
-              <button
-                type="button"
-                className="btn primary"
-                disabled={selectedIds.length === 0}
-                onClick={handleDownloadSelected}
-              >
-                {selectedIds.length === 0
-                  ? 'Select at least 1 item'
-                  : `Download ${selectedIds.length} ${selectedIds.length === 1 ? 'item' : 'items'}`}
-              </button>
-            </div>
-          </section>
-        ) : null}
-
-        <div className="actions">
-          <button
-            type="button"
-            className="btn primary"
-            id="btn-retry"
-            onClick={() => void runResolve(inputLink || incomingUrl)}
-          >
-            Try again
-          </button>
-
-          <button
-            type="button"
-            className="btn primary"
-            id="btn-another"
-            onClick={handleAnother}
-          >
-            Download another
-          </button>
-
-          {state === 'done' && hasWebReplayLinks ? (
-            <button type="button" className="link" onClick={handleSaveAgain}>
-              Tap here if download didn’t start
-            </button>
+              <div className="pk-bar">
+                <button
+                  type="button"
+                  className="btn primary"
+                  disabled={selectedIds.length === 0}
+                  onClick={handleDownloadSelected}
+                >
+                  {selectedIds.length === 0
+                    ? 'Select at least 1 item'
+                    : `Download ${selectedIds.length} ${selectedIds.length === 1 ? 'item' : 'items'}`}
+                </button>
+              </div>
+            </section>
           ) : null}
 
-          <button
-            type="button"
-            className="link"
-            id="btn-back"
-            onClick={() => onNavigate('/')}
-          >
-            Back to home
-          </button>
-        </div>
+          <div className="actions">
+            <button
+              type="button"
+              className="btn primary"
+              id="btn-retry"
+              onClick={() => void runResolve(inputLink || incomingUrl)}
+            >
+              Try again
+            </button>
 
-        <form id="paste-form" autoComplete="off" noValidate onSubmit={handlePasteFormSubmit}>
-          <div className="field">
-            <input
-              ref={inputRef}
-              type="url"
-              inputMode="url"
-              placeholder="Paste the link"
-              aria-label="Instagram link"
-              required
-              value={inputLink}
-              onChange={(e) => setInputLink(e.target.value)}
-            />
-            <button type="button" className="btn" onClick={handleClipboardPaste}>
-              Paste
+            <button
+              type="button"
+              className="btn primary"
+              id="btn-another"
+              onClick={handleAnother}
+            >
+              Download another
+            </button>
+
+            {state === 'done' && hasWebReplayLinks ? (
+              <button type="button" className="link" onClick={handleSaveAgain}>
+                Tap here if download didn’t start
+              </button>
+            ) : null}
+
+            <button
+              type="button"
+              className="link"
+              id="btn-back"
+              onClick={() => onNavigate('/')}
+            >
+              Back to home
             </button>
           </div>
-          <button className="btn primary block go" type="submit">
-            Download
-          </button>
-        </form>
+
+          <form id="paste-form" autoComplete="off" noValidate onSubmit={handlePasteFormSubmit}>
+            <div className="field">
+              <input
+                ref={inputRef}
+                type="url"
+                inputMode="url"
+                placeholder="Paste the link"
+                aria-label="Instagram link"
+                required
+                value={inputLink}
+                onChange={(e) => setInputLink(e.target.value)}
+              />
+              <button type="button" className="btn" onClick={handleClipboardPaste}>
+                Paste
+              </button>
+            </div>
+            <button className="btn primary block go" type="submit">
+              Download
+            </button>
+          </form>
+        </div>
       </main>
 
       <a
         className="support mini"
-        href="https://t.me/NirnayIG"
+        href="https://t.me/ByteDown"
         target="_blank"
         rel="noopener noreferrer"
       >

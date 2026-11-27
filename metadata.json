@@ -1,6 +1,6 @@
 {
-  "name": "NirnayDown",
-  "description": "Download Instagram reels and posts. Share one to NirnayDown and it downloads automatically. Free, no login.",
+  "name": "ByteDown",
+  "description": "Download Instagram reels and posts. Share one to ByteDown and it downloads automatically. Free, no login.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
