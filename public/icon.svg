@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <defs>
+    <linearGradient id="nbg" x1="0" y1="0" x2="0.15" y2="1">
+      <stop offset="0" stop-color="#60B8FF"/>
+      <stop offset="1" stop-color="#2E3EEA"/>
+    </linearGradient>
+    <linearGradient id="nby" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFE87A"/>
+      <stop offset="1" stop-color="#FFB800"/>
+    </linearGradient>
+    <clipPath id="nbc">
+      <rect x="9.4" y="9.2" width="13.2" height="17" rx="3.4"/>
+    </clipPath>
+  </defs>
+  <rect width="32" height="32" rx="7.4" fill="url(#nbg)"/>
+  <rect x="12.6" y="5.6" width="6.8" height="2.2" rx="1.1" fill="#ECF3FF"/>
+  <rect x="8.2" y="7.4" width="15.6" height="20.6" rx="4.6" fill="#fff"/>
+  <g clip-path="url(#nbc)">
+    <rect x="9" y="9" width="14" height="17.4" fill="url(#nby)"/>
+  </g>
+  <path d="M16 13.6v6.6M13.2 17.7L16 20.5l2.8-2.8" fill="none" stroke="#2C3CE2" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

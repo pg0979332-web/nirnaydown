@@ -1,0 +1,61 @@
+name: Build NirnayDown Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build Debug APK
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Node Dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Build Web App & Setup Android
+        run: |
+          npm run build
+          node scripts/setup-android.mjs
+
+      - name: Build Android Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Upload Debug APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NirnayDown-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Create GitHub Release with APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0-${{ github.run_number }}
+          name: "NirnayDown v1.0.${{ github.run_number }}"
+          files: android/app/build/outputs/apk/debug/app-debug.apk
+          body: "🎉 NirnayDown Android Debug APK automatically built by GitHub Actions.\n\nDownload the `app-debug.apk` asset below and install on Android."
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
