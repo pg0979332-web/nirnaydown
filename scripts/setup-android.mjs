@@ -415,7 +415,7 @@ public class ByteDownNativePlugin extends Plugin {
                 });
             }
         } catch (Throwable t) {
-            call.reject("Failed to exit", t);
+            call.reject("Failed to exit: " + t.getMessage());
         }
     }
 }
@@ -457,7 +457,7 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
-    protected void onResume() {
+    public void onResume() {
         super.onResume();
         SharedPreferences prefs = getSharedPreferences("taizen_lock", Context.MODE_PRIVATE);
         if (prefs.getBoolean("expired", false)) {
