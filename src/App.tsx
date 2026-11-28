@@ -40,16 +40,6 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const page =
-      route.pathname === '/share'
-        ? 'share'
-        : route.pathname === '/privacy' || route.pathname === '/terms'
-          ? 'legal'
-          : 'home';
-    document.body.setAttribute('data-page', page);
-  }, [route.pathname]);
-
-  useEffect(() => {
     if (!isNativeApp() && 'serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
@@ -102,17 +92,18 @@ export default function App() {
     };
   }, [navigate]);
 
-  if (route.pathname === '/share') {
-    return <SharePage search={route.search} onNavigate={navigate} />;
-  }
-
-  if (route.pathname === '/privacy') {
-    return <LegalPage kind="privacy" onNavigate={navigate} />;
-  }
-
-  if (route.pathname === '/terms') {
-    return <LegalPage kind="terms" onNavigate={navigate} />;
-  }
-
-  return <HomePage onNavigate={navigate} />;
+  return (
+    <>
+      <div className="app-bg" aria-hidden="true" />
+      {route.pathname === '/share' ? (
+        <SharePage search={route.search} onNavigate={navigate} />
+      ) : route.pathname === '/privacy' ? (
+        <LegalPage kind="privacy" onNavigate={navigate} />
+      ) : route.pathname === '/terms' ? (
+        <LegalPage kind="terms" onNavigate={navigate} />
+      ) : (
+        <HomePage onNavigate={navigate} />
+      )}
+    </>
+  );
 }

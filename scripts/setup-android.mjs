@@ -504,6 +504,10 @@ function patchAndroidManifest() {
     xml = xml.replace('</activity>', `${shareIntentFilter}\n        </activity>`);
   }
 
+  if (!xml.includes('android:hardwareAccelerated')) {
+    xml = xml.replace('<application', '<application\n        android:hardwareAccelerated="true"');
+  }
+
   if (!xml.includes('android.permission.WRITE_EXTERNAL_STORAGE')) {
     const legacyPerm =
       '    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />';

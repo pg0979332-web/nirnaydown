@@ -1,34 +1,20 @@
+import { ArrowLeft } from 'lucide-react';
 import React from 'react';
 
 interface BrandHeaderProps {
   isHome: boolean;
-  onNavigateHome: () => void;
+  onNavigate: (path: string) => void;
 }
 
-export function Wordmark({ still = false }: { still?: boolean }) {
-  const chars = ['B', 'y', 't', 'e', 'D', 'o', 'w', 'n'];
-
+export function BrandLogoMark({ size = 38 }: { size?: number }) {
   return (
-    <>
-      <span className={still ? 'wm still' : 'wm'} aria-hidden="true">
-        {chars.map((ch, i) => (
-          <span
-            key={i}
-            className="ch"
-            style={still ? undefined : ({ '--i': i } as React.CSSProperties)}
-          >
-            {ch}
-          </span>
-        ))}
-      </span>
-      <span className="sr">ByteDown</span>
-    </>
-  );
-}
-
-export function BrandLogoMark() {
-  return (
-    <svg className="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
+    <svg
+      className="brand-mark"
+      width={size}
+      height={size}
+      viewBox="0 0 64 64"
+      aria-hidden="true"
+    >
       <defs>
         <linearGradient id="bdLogoBg" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#6A93FF" />
@@ -36,7 +22,7 @@ export function BrandLogoMark() {
           <stop offset="1" stopColor="#2219A8" />
         </linearGradient>
         <linearGradient id="bdLogoGlow" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.48" />
+          <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.5" />
           <stop offset="1" stopColor="#FFFFFF" stopOpacity="0.06" />
         </linearGradient>
         <linearGradient id="bdLogoGold" x1="0" y1="0" x2="1" y2="0">
@@ -68,28 +54,52 @@ export function BrandLogoMark() {
   );
 }
 
-export function BrandHeader({ isHome, onNavigateHome }: BrandHeaderProps) {
-  const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+export function BrandHeader({ isHome, onNavigate }: BrandHeaderProps) {
+  const handleHomeClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
     if (!isHome) {
-      onNavigateHome();
+      onNavigate('/');
     }
   };
 
+  const handleRouteClick = (path: string) => (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    onNavigate(path);
+  };
+
   return (
-    <header className="glass-header">
+    <header className="top-glass">
       <a
         className="brand"
         href="/"
         aria-label="ByteDown home"
-        onClick={handleClick}
+        onClick={handleHomeClick}
       >
         <BrandLogoMark />
-        <span className="lock">
-          <Wordmark />
-          <small className="tag">Instagram reel &amp; post downloader</small>
-        </span>
+        <span className="brand-name">ByteDown</span>
       </a>
+
+      <nav className="top-nav" aria-label="Primary">
+        {isHome ? (
+          <>
+            <a className="nav-link" href="/privacy" onClick={handleRouteClick('/privacy')}>
+              Privacy
+            </a>
+            <a className="nav-link" href="/terms" onClick={handleRouteClick('/terms')}>
+              Terms
+            </a>
+          </>
+        ) : (
+          <button
+            type="button"
+            className="nav-back"
+            onClick={() => onNavigate('/')}
+          >
+            <ArrowLeft size={16} strokeWidth={2.4} aria-hidden="true" />
+            <span>Home</span>
+          </button>
+        )}
+      </nav>
     </header>
   );
 }

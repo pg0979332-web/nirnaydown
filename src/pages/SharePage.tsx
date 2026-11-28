@@ -1,6 +1,16 @@
+import {
+  Check,
+  ClipboardPaste,
+  Download,
+  Play,
+  Plus,
+  RefreshCw,
+  Send,
+  X,
+} from 'lucide-react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { BatteryGraphic } from '../components/BatteryGraphic';
 import { BrandHeader } from '../components/BrandHeader';
+import { ProgressRing } from '../components/ProgressRing';
 import { triggerBrowserDownload } from '../utils/deviceSave';
 import {
   downloadMediaNative,
@@ -53,14 +63,13 @@ export function SharePage({ search, onNavigate }: SharePageProps) {
   const incomingUrl = getIncomingLink(search);
 
   const [state, setState] = useState<StageState>(incomingUrl ? 'loading' : 'idle');
-  const [hold, setHold] = useState(false);
   const [progress, setProgress] = useState(0.2);
   const [heading, setHeading] = useState(incomingUrl ? 'Fetching reel…' : 'Paste a link');
   const [sub, setSub] = useState(
-    incomingUrl ? 'Connecting to Instagram…' : 'Paste a public Instagram reel or post link.'
+    incomingUrl ? 'Connecting to Instagram…' : 'Paste any public Instagram reel or post link.'
   );
-  const [note, setNote] = useState('');
   const [inputLink, setInputLink] = useState(incomingUrl);
+  const [pasted, setPasted] = useState(false);
   const [resolved, setResolved] = useState<ResolveResponse | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [lastDownloadLinks, setLastDownloadLinks] = useState<SavedLinkInfo[]>([]);
@@ -68,6 +77,7 @@ export function SharePage({ search, onNavigate }: SharePageProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const objectUrlsRef = useRef<string[]>([]);
+  const pasteTimerRef = useRef<number | null>(null);
 
   const revokeObjectUrls = useCallback(() => {
     for (const u of objectUrlsRef.current) {
@@ -80,6 +90,7 @@ export function SharePage({ search, onNavigate }: SharePageProps) {
     return () => {
       abortRef.current?.abort();
       revokeObjectUrls();
+      if (pasteTimerRef.current) window.clearTimeout(pasteTimerRef.current);
     };
   }, [revokeObjectUrls]);
 
@@ -161,7 +172,6 @@ export function SharePage({ search, onNavigate }: SharePageProps) {
       setLastDownloadLinks([]);
 
       setState('loading');
-      setHold(false);
       setProgress(0.35);
 
       const authorLabel = meta.author ? `@${meta.author}` : '';
@@ -207,19 +217,17 @@ export function SharePage({ search, onNavigate }: SharePageProps) {
         setProgress(1);
         setLastDownloadLinks(savedLinks);
         setState('done');
-        setHold(total > 1);
-        setHeading(total > 1 ? `Downloaded ${total} items` : 'Saved!');
+        setHeading(total > 1 ? `Saved ${total} items` : 'Saved to device');
         const usedNative = savedLinks.some((s) => s.usedNativeFolder);
         setSub(
           total > 1
             ? `${authorLabel ? authorLabel + ' · ' : ''}${
-                usedNative ? 'Saved to Downloads/ByteDown.' : 'Check your downloads folder.'
+                usedNative ? 'Saved in Downloads/ByteDown' : 'Check your Downloads folder'
               }`
             : `${authorLabel ? authorLabel + ' · ' : ''}${
                 savedLinks[0]?.savedPathLabel || items[0].filename
               }`
         );
-        setNote('');
       } catch (err) {
         if (controller.signal.aborted) return;
         const msg = err instanceof Error ? err.message : 'Download failed. Please try again.';
@@ -237,7 +245,7 @@ export function SharePage({ search, onNavigate }: SharePageProps) {
       if (!cleaned) {
         setState('idle');
         setHeading('Paste a link');
-        setSub('Paste a public Instagram reel or post link.');
+        setSub('Paste any public Instagram reel or post link.');
         return;
       }
 
@@ -247,7 +255,6 @@ export function SharePage({ search, onNavigate }: SharePageProps) {
       revokeObjectUrls();
 
       setState('loading');
-      setHold(false);
       setResolved(null);
       setSelectedIds([]);
       setLastDownloadLinks([]);
@@ -263,7 +270,6 @@ export function SharePage({ search, onNavigate }: SharePageProps) {
         let data: ResolveResponse;
 
         if (isNativeApp()) {
-          // Direct on-device extraction via native CapacitorHttp — zero external server!
           data = await resolveInstagramNative(cleaned);
         } else {
           const res = await fetch('/api/resolve', {
@@ -321,9 +327,8 @@ export function SharePage({ search, onNavigate }: SharePageProps) {
       void runResolve(incomingUrl);
     } else {
       setState('idle');
-      setHold(false);
       setHeading('Paste a link');
-      setSub('Paste a public Instagram reel or post link.');
+      setSub('Paste any public Instagram reel or post link.');
     }
   }, [incomingUrl, runResolve]);
 
@@ -345,7 +350,13 @@ export function SharePage({ search, onNavigate }: SharePageProps) {
   const handleClipboardPaste = async () => {
     try {
       const text = await navigator.clipboard.readText();
-      if (text) setInputLink(text);
+      if (text) {
+        setInputLink(text);
+        setPasted(true);
+        if (pasteTimerRef.current) window.clearTimeout(pasteTimerRef.current);
+        pasteTimerRef.current = window.setTimeout(() => setPasted(false), 1600);
+        return;
+      }
     } catch {
       // Clipboard may be restricted; focus field for manual paste
     }
@@ -388,155 +399,187 @@ export function SharePage({ search, onNavigate }: SharePageProps) {
     onNavigate('/share');
   };
 
-  const pctValue = Math.round(progress * 100);
   const hasWebReplayLinks = lastDownloadLinks.some((dl) => Boolean(dl.href));
 
   return (
-    <div className="wrap" data-state={state} data-hold={hold ? 'on' : undefined}>
-      <BrandHeader isHome={false} onNavigateHome={() => onNavigate('/')} />
+    <div className="page-shell share-shell">
+      <BrandHeader isHome={false} onNavigate={onNavigate} />
 
-      <main className="stage">
-        <div className="stage-glass glass-card">
-          <BatteryGraphic progress={state === 'idle' ? undefined : progress} />
+      <main className={state === 'pick' ? 'share-main is-pick' : 'share-main'}>
+        <section className="glass-deck share-card enter-up" aria-live="polite">
+          {state !== 'pick' ? <ProgressRing state={state} progress={progress} /> : null}
 
-          <div className="pct" aria-live="polite">
-            {state === 'loading' ? `${pctValue}%` : ''}
-          </div>
-
-          <h1 className="sw" key={`${state}-${heading}`}>
+          <h1 className="share-title" key={`${state}-${heading}`}>
             {heading}
           </h1>
-          {sub ? <p className="sub">{sub}</p> : null}
-          <p className="note">{note}</p>
+          {sub ? <p className="share-sub">{sub}</p> : null}
 
-          {resolved && resolved.items.length > 1 ? (
-            <section className="picker" aria-label="Choose carousel items">
-              <div className="pk-top">
-                <span className="pk-count">
+          {state === 'pick' && resolved && resolved.items.length > 1 ? (
+            <div className="picker-wrap" aria-label="Choose carousel items">
+              <div className="picker-head">
+                <span className="picker-count">
                   {selectedIds.length} of {resolved.items.length} selected
                 </span>
-                <button type="button" className="pk-all" onClick={handleToggleAll}>
+                <button type="button" className="btn-ghost-sm" onClick={handleToggleAll}>
                   {selectedIds.length === resolved.items.length ? 'Deselect all' : 'Select all'}
                 </button>
               </div>
 
-              <div className="pk-grid">
+              <div className="picker-grid">
                 {resolved.items.map((item, idx) => {
                   const isSelected = selectedIds.includes(item.id);
                   return (
                     <button
                       key={item.id}
                       type="button"
-                      className="pk-item"
+                      className={isSelected ? 'pick-tile is-selected' : 'pick-tile'}
                       aria-pressed={isSelected}
                       aria-label={`${item.type === 'video' ? 'Video' : 'Photo'} ${idx + 1}`}
                       onClick={() => toggleSelectItem(item.id)}
                     >
-                      <img src={item.thumbUrl} alt={`Slide ${idx + 1}`} loading="lazy" />
-                      <span className="pk-tick" aria-hidden="true" />
+                      <img
+                        src={item.thumbUrl}
+                        alt={`Slide ${idx + 1}`}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                      />
+                      <span className="pick-check" aria-hidden="true">
+                        {isSelected ? <Check size={14} strokeWidth={3} /> : null}
+                      </span>
                       {item.type === 'video' ? (
-                        <span className="pk-vid" aria-hidden="true" />
+                        <span className="pick-video" aria-hidden="true">
+                          <Play size={12} fill="#fff" strokeWidth={0} />
+                        </span>
                       ) : null}
                     </button>
                   );
                 })}
               </div>
 
-              <div className="pk-bar">
+              <div className="picker-sticky">
                 <button
                   type="button"
-                  className="btn primary"
+                  className="btn-primary btn-cta"
                   disabled={selectedIds.length === 0}
                   onClick={handleDownloadSelected}
                 >
-                  {selectedIds.length === 0
-                    ? 'Select at least 1 item'
-                    : `Download ${selectedIds.length} ${selectedIds.length === 1 ? 'item' : 'items'}`}
+                  <span className="btn-sheen" aria-hidden="true" />
+                  <Download className="btn-ico" size={18} strokeWidth={2.5} aria-hidden="true" />
+                  <span>
+                    {selectedIds.length === 0
+                      ? 'Select at least 1 item'
+                      : `Download ${selectedIds.length} ${selectedIds.length === 1 ? 'item' : 'items'}`}
+                  </span>
                 </button>
               </div>
-            </section>
+            </div>
           ) : null}
 
-          <div className="actions">
-            <button
-              type="button"
-              className="btn primary"
-              id="btn-retry"
-              onClick={() => void runResolve(inputLink || incomingUrl)}
-            >
-              Try again
-            </button>
-
-            <button
-              type="button"
-              className="btn primary"
-              id="btn-another"
-              onClick={handleAnother}
-            >
-              Download another
-            </button>
-
-            {state === 'done' && hasWebReplayLinks ? (
-              <button type="button" className="link" onClick={handleSaveAgain}>
-                Tap here if download didn’t start
-              </button>
-            ) : null}
-
-            <button
-              type="button"
-              className="link"
-              id="btn-back"
-              onClick={() => onNavigate('/')}
-            >
-              Back to home
-            </button>
-          </div>
-
-          <form id="paste-form" autoComplete="off" noValidate onSubmit={handlePasteFormSubmit}>
-            <div className="field">
-              <input
-                ref={inputRef}
-                type="url"
-                inputMode="url"
-                placeholder="Paste the link"
-                aria-label="Instagram link"
-                required
-                value={inputLink}
-                onChange={(e) => setInputLink(e.target.value)}
-              />
-              <button type="button" className="btn" onClick={handleClipboardPaste}>
-                Paste
+          {state === 'error' ? (
+            <div className="share-actions">
+              <button
+                type="button"
+                className="btn-primary btn-cta"
+                onClick={() => void runResolve(inputLink || incomingUrl)}
+              >
+                <span className="btn-sheen" aria-hidden="true" />
+                <RefreshCw className="btn-ico" size={18} strokeWidth={2.4} aria-hidden="true" />
+                <span>Try again</span>
               </button>
             </div>
-            <button className="btn primary block go" type="submit">
-              Download
-            </button>
-          </form>
-        </div>
-      </main>
+          ) : null}
 
-      <a
-        className="support mini"
-        href="https://t.me/ByteDown"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <span className="si">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="#fff"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M21 3L10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z" />
-          </svg>
-        </span>
-        <b>Need help?</b>
-        <small>Telegram support</small>
-      </a>
+          {state === 'done' ? (
+            <div className="share-actions">
+              <button type="button" className="btn-primary btn-cta" onClick={handleAnother}>
+                <span className="btn-sheen" aria-hidden="true" />
+                <Plus className="btn-ico" size={19} strokeWidth={2.5} aria-hidden="true" />
+                <span>Download another</span>
+              </button>
+
+              {hasWebReplayLinks ? (
+                <button type="button" className="btn-text" onClick={handleSaveAgain}>
+                  Tap here if download didn’t start
+                </button>
+              ) : null}
+
+              <button type="button" className="btn-text" onClick={() => onNavigate('/')}>
+                Back to home
+              </button>
+            </div>
+          ) : null}
+
+          {state === 'idle' || state === 'error' ? (
+            <form
+              className="dl-form share-form"
+              autoComplete="off"
+              noValidate
+              onSubmit={handlePasteFormSubmit}
+            >
+              <div className="input-glass">
+                <input
+                  ref={inputRef}
+                  type="url"
+                  inputMode="url"
+                  placeholder="Paste Instagram reel or post link…"
+                  aria-label="Instagram link"
+                  required
+                  value={inputLink}
+                  onChange={(e) => setInputLink(e.target.value)}
+                />
+                {inputLink ? (
+                  <button
+                    type="button"
+                    className="icon-clear"
+                    aria-label="Clear link"
+                    onClick={() => {
+                      setInputLink('');
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    <X size={16} strokeWidth={2.5} />
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className={pasted ? 'btn-paste is-pasted' : 'btn-paste'}
+                  onClick={handleClipboardPaste}
+                >
+                  {pasted ? (
+                    <>
+                      <Check size={15} strokeWidth={2.7} aria-hidden="true" />
+                      <span>Pasted</span>
+                    </>
+                  ) : (
+                    <>
+                      <ClipboardPaste size={15} strokeWidth={2.3} aria-hidden="true" />
+                      <span>Paste</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <button className="btn-primary btn-cta" type="submit">
+                <span className="btn-sheen" aria-hidden="true" />
+                <Download className="btn-ico" size={18} strokeWidth={2.5} aria-hidden="true" />
+                <span>Download</span>
+              </button>
+            </form>
+          ) : null}
+        </section>
+
+        <a
+          className="btn-support share-support"
+          href="https://t.me/ByteDown"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span className="support-ico" aria-hidden="true">
+            <Send size={14} strokeWidth={2.3} />
+          </span>
+          <span>Need help? Telegram support</span>
+        </a>
+      </main>
     </div>
   );
 }
