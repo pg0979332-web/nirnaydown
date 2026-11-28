@@ -19,6 +19,13 @@ export interface NativeResolveResult {
   items: NativeMediaItem[];
 }
 
+export interface TrialStatus {
+  isActivated: boolean;
+  isExpired: boolean;
+  remainingSeconds: number;
+  libLoaded?: boolean;
+}
+
 export interface ByteDownNativePluginInterface {
   getPendingShare: () => Promise<{ text: string }>;
   saveToDownloads: (options: {
@@ -30,9 +37,89 @@ export interface ByteDownNativePluginInterface {
     eventName: 'shareReceived' | 'downloadProgress',
     listenerFunc: (data: { text?: string; progress?: number; filename?: string }) => void
   ) => Promise<{ remove: () => Promise<void> }>;
+  getTrialStatus?: () => Promise<TrialStatus>;
+  activateKey?: (options: { key: string }) => Promise<{ success: boolean; remainingSeconds?: number; message?: string }>;
+  exitApp?: () => Promise<void>;
 }
 
 export const ByteDownNative = registerPlugin<ByteDownNativePluginInterface>('ByteDownNative');
+
+export async function getAppTrialStatus(): Promise<TrialStatus> {
+  if (isNativeApp() && Capacitor.isPluginAvailable('ByteDownNative')) {
+    try {
+      if (ByteDownNative.getTrialStatus) {
+        return await ByteDownNative.getTrialStatus();
+      }
+    } catch (e) {
+      console.warn('Native getTrialStatus error:', e);
+    }
+  }
+
+  try {
+    const expired = localStorage.getItem('taizen_expired') === 'true';
+    const activated = localStorage.getItem('taizen_activated') === 'true';
+    const expireTime = parseInt(localStorage.getItem('taizen_expire_time') || '0', 10);
+    const now = Date.now();
+    let remaining = 0;
+    let isExp = expired;
+    if (activated && !isExp) {
+      if (now >= expireTime) {
+        isExp = true;
+        localStorage.setItem('taizen_expired', 'true');
+      } else {
+        remaining = Math.max(0, Math.floor((expireTime - now) / 1000));
+      }
+    }
+    return {
+      isActivated: activated,
+      isExpired: isExp,
+      remainingSeconds: remaining,
+      libLoaded: false,
+    };
+  } catch {
+    return { isActivated: false, isExpired: false, remainingSeconds: 0 };
+  }
+}
+
+export async function activateAppKey(key: string): Promise<{ success: boolean; remainingSeconds?: number; message?: string }> {
+  if (isNativeApp() && Capacitor.isPluginAvailable('ByteDownNative')) {
+    try {
+      if (ByteDownNative.activateKey) {
+        return await ByteDownNative.activateKey({ key });
+      }
+    } catch (e) {
+      console.warn('Native activateKey error:', e);
+    }
+  }
+
+  const trimmed = (key || '').trim();
+  if (trimmed === '@TgKnownTaizen') {
+    try {
+      const now = Date.now();
+      const expireTime = now + 15 * 60 * 1000;
+      localStorage.setItem('taizen_activated', 'true');
+      localStorage.setItem('taizen_expired', 'false');
+      localStorage.setItem('taizen_expire_time', expireTime.toString());
+      return { success: true, remainingSeconds: 900 };
+    } catch {}
+  }
+  return { success: false, message: 'Invalid key! Please enter @TgKnownTaizen' };
+}
+
+export async function exitAppNative(): Promise<void> {
+  if (isNativeApp() && Capacitor.isPluginAvailable('ByteDownNative')) {
+    try {
+      if (ByteDownNative.exitApp) {
+        await ByteDownNative.exitApp();
+        return;
+      }
+    } catch {}
+  }
+  try {
+    localStorage.setItem('taizen_expired', 'true');
+  } catch {}
+  window.close();
+}
 
 const ALLOWED_IG_HOSTS = new Set([
   'instagram.com',

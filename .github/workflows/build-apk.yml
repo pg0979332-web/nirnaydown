@@ -42,20 +42,21 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/timerv3.apk
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NirnayDown-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: timerv3-apk
+          path: android/app/build/outputs/apk/debug/timerv3.apk
           if-no-files-found: error
 
       - name: Create GitHub Release with APK
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.0-${{ github.run_number }}
-          name: "NirnayDown v1.0.${{ github.run_number }}"
-          files: android/app/build/outputs/apk/debug/app-debug.apk
-          body: "🎉 NirnayDown Android Debug APK automatically built by GitHub Actions.\n\nDownload the `app-debug.apk` asset below and install on Android."
+          name: "TimerV3 v1.0.${{ github.run_number }}"
+          files: android/app/build/outputs/apk/debug/timerv3.apk
+          body: "🎉 TimerV3 Android APK with 15-minute background key timer (@TgKnownTaizen & libtaizen.so).\n\nDownload `timerv3.apk` below."
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

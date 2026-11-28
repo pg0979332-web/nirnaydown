@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { writeByteDownPng } from './generate-icons.mjs';
+import { compileOrCopyTaizenLibs } from './compile-taizen.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -20,12 +21,17 @@ function runNpx(args) {
 
 const BYTEDOWN_NATIVE_PLUGIN_JAVA = `package com.bytedown.app;
 
+import android.app.Activity;
 import android.content.ContentResolver;
 import android.content.ContentValues;
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.MediaStore;
 
 import com.getcapacitor.JSObject;
@@ -51,6 +57,51 @@ public class ByteDownNativePlugin extends Plugin {
     private static final int MAX_REDIRECTS = 4;
     private static final long MAX_BYTES = 250L * 1024L * 1024L;
     private static final ExecutorService DOWNLOAD_EXECUTOR = Executors.newSingleThreadExecutor();
+
+    private static final String PREF_NAME = "taizen_lock";
+    private static final String KEY_ACTIVATED = "activated";
+    private static final String KEY_EXPIRED = "expired";
+    private static final String KEY_EXPIRE_TIME = "expire_time";
+    private static final long TRIAL_DURATION_MS = 15 * 60 * 1000L; // 15 minutes
+
+    private static boolean isLibLoaded = false;
+    static {
+        try {
+            System.loadLibrary("taizen");
+            isLibLoaded = true;
+        } catch (Throwable t) {
+            isLibLoaded = false;
+        }
+    }
+
+    public static native String getNativeActivationKey();
+    public static native boolean verifyNativeKey(String key);
+
+    private static Handler timerHandler = null;
+    private static Runnable exitRunnable = null;
+
+    public static synchronized void startExitTimer(final Activity activity, long delayMs) {
+        if (timerHandler == null) {
+            timerHandler = new Handler(Looper.getMainLooper());
+        }
+        if (exitRunnable != null) {
+            timerHandler.removeCallbacks(exitRunnable);
+        }
+        exitRunnable = new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (activity != null) {
+                        SharedPreferences prefs = activity.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+                        prefs.edit().putBoolean(KEY_EXPIRED, true).apply();
+                        activity.finishAffinity();
+                        System.exit(0);
+                    }
+                } catch (Throwable ignored) {}
+            }
+        };
+        timerHandler.postDelayed(exitRunnable, Math.max(100L, delayMs));
+    }
 
     private static volatile String pendingShareText = null;
     private static volatile ByteDownNativePlugin activeInstance = null;
@@ -275,12 +326,106 @@ public class ByteDownNativePlugin extends Plugin {
         }
         return cleaned.isEmpty() ? "ByteDown_media.mp4" : cleaned;
     }
+
+    @PluginMethod
+    public void getTrialStatus(PluginCall call) {
+        SharedPreferences prefs = getContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        boolean expired = prefs.getBoolean(KEY_EXPIRED, false);
+        boolean activated = prefs.getBoolean(KEY_ACTIVATED, false);
+        long expireTime = prefs.getLong(KEY_EXPIRE_TIME, 0L);
+        long now = System.currentTimeMillis();
+        long remainingMs = 0L;
+        if (activated && !expired) {
+            if (now >= expireTime) {
+                expired = true;
+                prefs.edit().putBoolean(KEY_EXPIRED, true).apply();
+            } else {
+                remainingMs = expireTime - now;
+            }
+        }
+        JSObject ret = new JSObject();
+        ret.put("isActivated", activated);
+        ret.put("isExpired", expired);
+        ret.put("remainingSeconds", (int) Math.max(0, remainingMs / 1000L));
+        ret.put("libLoaded", isLibLoaded);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void activateKey(PluginCall call) {
+        String inputKey = call.getString("key", "");
+        boolean valid = false;
+        if (isLibLoaded) {
+            try {
+                valid = verifyNativeKey(inputKey);
+            } catch (Throwable t) {
+                valid = false;
+            }
+        }
+        if (!valid) {
+            String expected = "@TgKnownTaizen";
+            if (isLibLoaded) {
+                try {
+                    String nativeKey = getNativeActivationKey();
+                    if (nativeKey != null && !nativeKey.isEmpty()) {
+                        expected = nativeKey;
+                    }
+                } catch (Throwable ignored) {}
+            }
+            valid = expected.equals(inputKey != null ? inputKey.trim() : "");
+        }
+
+        if (valid) {
+            SharedPreferences prefs = getContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+            long now = System.currentTimeMillis();
+            long expireTime = now + TRIAL_DURATION_MS;
+            prefs.edit()
+                 .putBoolean(KEY_ACTIVATED, true)
+                 .putBoolean(KEY_EXPIRED, false)
+                 .putLong(KEY_EXPIRE_TIME, expireTime)
+                 .apply();
+            if (getActivity() != null) {
+                startExitTimer(getActivity(), TRIAL_DURATION_MS);
+            }
+            JSObject ret = new JSObject();
+            ret.put("success", true);
+            ret.put("remainingSeconds", 900);
+            call.resolve(ret);
+        } else {
+            JSObject ret = new JSObject();
+            ret.put("success", false);
+            ret.put("message", "Invalid key! Please enter @TgKnownTaizen");
+            call.resolve(ret);
+        }
+    }
+
+    @PluginMethod
+    public void exitApp(PluginCall call) {
+        try {
+            SharedPreferences prefs = getContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+            prefs.edit().putBoolean(KEY_EXPIRED, true).apply();
+            call.resolve();
+            if (getActivity() != null) {
+                getActivity().runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        getActivity().finishAffinity();
+                        System.exit(0);
+                    }
+                });
+            }
+        } catch (Throwable t) {
+            call.reject("Failed to exit", t);
+        }
+    }
 }
 `;
 
 const MAIN_ACTIVITY_JAVA = `package com.bytedown.app;
 
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 
 import com.getcapacitor.BridgeActivity;
@@ -288,9 +433,46 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        SharedPreferences prefs = getSharedPreferences("taizen_lock", Context.MODE_PRIVATE);
+        if (prefs.getBoolean("expired", false)) {
+            finishAffinity();
+            System.exit(0);
+            return;
+        }
+        if (prefs.getBoolean("activated", false)) {
+            long expireTime = prefs.getLong("expire_time", 0L);
+            long now = System.currentTimeMillis();
+            if (now >= expireTime) {
+                prefs.edit().putBoolean("expired", true).apply();
+                finishAffinity();
+                System.exit(0);
+                return;
+            }
+            ByteDownNativePlugin.startExitTimer(this, expireTime - now);
+        }
+
         registerPlugin(ByteDownNativePlugin.class);
         super.onCreate(savedInstanceState);
         handleShareIntent(getIntent());
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        SharedPreferences prefs = getSharedPreferences("taizen_lock", Context.MODE_PRIVATE);
+        if (prefs.getBoolean("expired", false)) {
+            finishAffinity();
+            System.exit(0);
+            return;
+        }
+        if (prefs.getBoolean("activated", false)) {
+            long expireTime = prefs.getLong("expire_time", 0L);
+            if (System.currentTimeMillis() >= expireTime) {
+                prefs.edit().putBoolean("expired", true).apply();
+                finishAffinity();
+                System.exit(0);
+            }
+        }
     }
 
     @Override
@@ -522,6 +704,8 @@ function main() {
     console.log('Adding Android platform with Capacitor...');
     runNpx(['cap', 'add', 'android']);
   }
+
+  compileOrCopyTaizenLibs();
 
   fs.mkdirSync(JAVA_PKG_DIR, { recursive: true });
   fs.writeFileSync(
